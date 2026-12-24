@@ -5,11 +5,14 @@ python -m pytest tests/e2e --base-url http://localhost:8080
 """
 import random
 import re
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from playwright.sync_api import expect
 
 DESKTOP, MOBILE = 1440, 375
+WEEK = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"]
 expect.set_options(timeout=15_000)
 
 
@@ -66,7 +69,13 @@ def save(page):
 
 def second_day(page, link):
     page.goto(link)
-    page.locator("#dates button").nth(1).click()
+    days = page.locator("#dates button")
+    expect(days.first).to_be_visible()
+    if days.count() > 1:
+        days.nth(1).click()
+    else:  # последний рабочий день месяца
+        page.get_by_role("button", name="Следующий месяц").click()
+        days.first.click()
     return page.locator("#times button").first
 
 
@@ -168,11 +177,13 @@ def test_registration_errors(visit):
 def test_schedule_with_two_intervals(visit):
     admin = visit()
     register(admin, phone())
-    for name in ("Вторник", "Среда", "Четверг", "Пятница"):
-        admin.get_by_label(name, exact=True).uncheck()
-    start, end = (admin.get_by_label(f"Понедельник: {edge}") for edge in ("начало", "конец"))
+    # Единственный рабочий день — завтрашний: сегодня часть времени уже могла пройти.
+    tomorrow = WEEK[(datetime.now(ZoneInfo("Asia/Irkutsk")) + timedelta(days=1)).weekday()]
+    for name in WEEK:
+        admin.get_by_label(name, exact=True).set_checked(name == tomorrow)
+    start, end = (admin.get_by_label(f"{tomorrow}: {edge}") for edge in ("начало", "конец"))
     end.select_option("720")
-    admin.get_by_label("Понедельник: добавить часы").click()
+    admin.get_by_label(f"{tomorrow}: добавить часы").click()
     start.nth(1).select_option("840")
     end.nth(1).select_option("930")
     client = visit(save(admin))

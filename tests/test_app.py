@@ -4,17 +4,16 @@ import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import psycopg
 import pytest
-from fastapi.testclient import TestClient
-from psycopg.conninfo import make_conninfo
-
 from app import config, db, schedule, webhooks
 from app.auth import normalize_phone
 from app.main import app
+from fastapi.testclient import TestClient
+from psycopg.conninfo import make_conninfo
 
 ALL_WEEK = [{"weekday": d, "start": 600, "end": 780} for d in range(7)]  # 10:00–13:00
 
@@ -152,7 +151,7 @@ def test_invalid_schedule_is_rejected(change):
 def test_nonexistent_local_time_is_skipped():
     """В Берлине 28.03.2027 после 01:59 сразу наступает 03:00."""
     _, slug = admin(timezone="Europe/Berlin", hours=[{"weekday": 6, "start": 60, "end": 300}])
-    now = int(datetime(2027, 3, 27, 12, tzinfo=timezone.utc).timestamp())
+    now = int(datetime(2027, 3, 27, 12, tzinfo=UTC).timestamp())
     with db.transaction() as conn:
         cal = conn.execute("SELECT * FROM calendars WHERE slug = %s", (slug,)).fetchone()
         found = schedule.slots(conn, cal, now).values()
@@ -378,6 +377,25 @@ def test_serverless_sends_at_once_and_cron_is_protected(receiver, monkeypatch):
     monkeypatch.setattr(config, "CRON_SECRET", "secret")
     assert client().get(cron).status_code == 401
     assert client().get(cron, headers={"Authorization": "Bearer secret"}).json() == {"attempts": 0}
+
+
+def test_serverless_sends_new_event_before_old_retries(receiver, monkeypatch):
+    _, slug = admin(format="group", capacity=5)
+    start = slots(slug)[0]["starts_at"]
+    for n in range(1, 4):
+        book(person(n), slug, start)
+    with db.transaction() as conn:
+        conn.execute("UPDATE webhook_events SET next_attempt_at = next_attempt_at - 60")
+    monkeypatch.setattr(config, "SERVERLESS", True)
+    book(person(9), slug, start)
+    sent = [json.loads(body)["client"]["phone"] for _, body in receiver.received]
+    assert "+79000000009" in sent
+
+
+def test_null_character_is_a_client_error():
+    _, slug = admin()
+    assert book(person(1), slug, slots(slug)[0]["starts_at"], "И\0ван").status_code == 422
+    assert client().get("/api/calendars/%00").status_code == 422
 
 
 def test_mock_receiver_checks_signature():

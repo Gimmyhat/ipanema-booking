@@ -112,7 +112,8 @@ def deliver_due(limit: int = 5) -> int:
             "SELECT * FROM webhook_events e WHERE status = 'pending' AND next_attempt_at <= %s"
             " AND NOT EXISTS (SELECT 1 FROM webhook_events p WHERE p.booking_id = e.booking_id"
             " AND p.status = 'pending' AND p.seq < e.seq)"
-            " ORDER BY seq LIMIT %s FOR UPDATE SKIP LOCKED",
+            # Новые — первыми: на Vercel накопленные повторы не задержат свежую запись.
+            " ORDER BY next_attempt_at DESC, seq DESC LIMIT %s FOR UPDATE SKIP LOCKED",
             (now, limit),
         ).fetchall()
         conn.execute(

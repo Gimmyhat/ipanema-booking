@@ -14,7 +14,7 @@ from fastapi import Path as PathParam
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from psycopg import Connection
+from psycopg import Connection, DataError
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
 from . import auth, config, db, schedule, webhooks
@@ -50,6 +50,12 @@ async def validation_error(_: Request, error: RequestValidationError) -> JSONRes
         field = next((labels[p] for p in first["loc"] if p in labels), "введённые данные")
         text = f"Проверьте {field}"
     return JSONResponse({"detail": text}, status_code=422)
+
+
+@app.exception_handler(DataError)
+async def data_error(_: Request, error: DataError) -> JSONResponse:
+    """PostgreSQL не принял значение, например строку с нулевым символом."""
+    return JSONResponse({"detail": "Проверьте введённые данные"}, status_code=422)
 
 
 # --- Вход ---------------------------------------------------------------------------
