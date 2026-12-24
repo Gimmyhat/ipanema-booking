@@ -9,11 +9,12 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
+from psycopg.conninfo import make_conninfo
+
 from app import config, db, schedule, webhooks
 from app.auth import normalize_phone
 from app.main import app
-from fastapi.testclient import TestClient
-from psycopg.conninfo import make_conninfo
 
 ALL_WEEK = [{"weekday": d, "start": 600, "end": 780} for d in range(7)]  # 10:00–13:00
 
