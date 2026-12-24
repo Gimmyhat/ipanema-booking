@@ -1,0 +1,42 @@
+name: tests
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: "requirements*.txt" }
+      - run: pip install -r requirements-dev.txt ruff
+      - run: ruff check --select E,F,I,UP,B --ignore B008,UP017 --line-length 100 .
+      - run: docker compose up -d --wait db
+      - name: Автотесты
+        run: python -m pytest tests/test_app.py -v
+      - name: Проверка самих тестов порчей кода
+        run: python tests/mutations.py
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: "requirements*.txt" }
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Запуск сервиса по инструкции
+        run: |
+          docker compose up --build -d
+          curl --retry 30 --retry-delay 1 --retry-all-errors -sf http://localhost:8080/api/me
+      - name: Сценарии в браузере
+        run: python -m pytest tests/e2e --base-url http://localhost:8080 --browser ${{ matrix.browser }} -v
+      - if: failure()
+        run: docker compose logs --tail 100

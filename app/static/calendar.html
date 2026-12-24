@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <title>Запись</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/static/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <p id="fatal" class="error" role="alert"></p>
+    <div id="page" class="card booking" hidden>
+      <div class="about">
+        <div id="cover" class="cover" aria-hidden="true"></div>
+        <h1 id="title"></h1>
+        <p id="admin" class="soft" style="margin-top: 6px"></p>
+        <ul class="facts">
+          <li><i data-icon="clock"></i> 60 минут</li>
+          <li><i data-icon="people"></i> <span id="format"></span></li>
+          <li><i data-icon="globe"></i> <span id="zone"></span></li>
+          <li id="when" class="when" hidden><i data-icon="calendar"></i> <span></span></li>
+        </ul>
+      </div>
+      <div class="stage">
+        <section id="choose" class="choose">
+          <div>
+            <div class="bar">
+              <h2 id="month"></h2>
+              <div><button id="previous" type="button" class="square" aria-label="Предыдущий месяц"><i data-icon="left"></i></button>
+                <button id="next" type="button" class="square" aria-label="Следующий месяц"><i data-icon="right"></i></button></div>
+            </div>
+            <div id="dates" class="month"></div>
+          </div>
+          <div>
+            <h2 id="day" style="line-height: 40px"></h2>
+            <div id="times" class="times"></div>
+          </div>
+        </section>
+        <section id="booking" class="narrow" hidden>
+          <button id="back" type="button" class="quiet"><i data-icon="left"></i> Другое время</button>
+          <h2 id="chosen" style="margin: 22px 0 18px"></h2>
+          <form class="stack">
+            <div class="two">
+              <label>Имя <input name="first_name" required maxlength="100" autocomplete="given-name"></label>
+              <label>Фамилия <input name="last_name" required maxlength="100" autocomplete="family-name"></label>
+            </div>
+            <label>Телефон <input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="+7 999 123-45-67"></label>
+            <p id="known" class="soft" hidden>Номер уже подтверждён.
+              <button type="button" class="link" id="other">Указать другой</button></p>
+            <div class="code-place"></div>
+            <button type="submit" class="primary">Записаться</button>
+            <p class="error" role="alert"></p>
+          </form>
+        </section>
+        <section id="done" class="done" role="status" hidden>
+          <span class="mark"><i data-icon="check"></i></span>
+          <h1>Вы записаны</h1>
+          <p id="done-text" class="soft"></p>
+          <a href="/my" class="primary" style="width: auto; text-decoration: none">Мои записи</a>
+          <button id="again" type="button" class="link">Записаться ещё раз</button>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/static/calendar.js"></script>
+</body>
+</html>

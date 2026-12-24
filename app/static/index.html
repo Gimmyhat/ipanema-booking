@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <title>Онлайн-запись</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/static/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header></header>
+  <main class="landing">
+    <div>
+      <h1>Клиенты записываются сами</h1>
+      <p class="lead">Отметьте рабочие часы и отправьте ссылку. Свободное время клиенты увидят и займут без звонков.</p>
+      <div class="card">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="tab-register" aria-controls="register" aria-selected="true">Регистрация</button>
+          <button type="button" role="tab" id="tab-login" aria-controls="login" aria-selected="false">Вход</button>
+        </div>
+        <form id="register" class="stack" role="tabpanel" aria-labelledby="tab-register">
+          <div class="two">
+            <label>Имя <input name="first_name" required maxlength="100" autocomplete="given-name"></label>
+            <label>Фамилия <input name="last_name" required maxlength="100" autocomplete="family-name"></label>
+          </div>
+          <label>Телефон <input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="+7 999 123-45-67"></label>
+          <label>Название бизнеса, если есть <input name="business_name" maxlength="200" autocomplete="organization"></label>
+          <div class="code-place"></div>
+          <button type="submit" class="primary">Зарегистрироваться</button>
+          <p class="error" role="alert"></p>
+        </form>
+        <form id="login" class="stack" role="tabpanel" aria-labelledby="tab-login" hidden>
+          <label>Телефон, который вы указывали раньше <input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="+7 999 123-45-67"></label>
+          <div class="code-place"></div>
+          <button type="submit" class="primary">Войти</button>
+          <p class="error" role="alert"></p>
+        </form>
+      </div>
+    </div>
+    <div class="scene" aria-hidden="true">
+      <div class="sample">
+        <h2>Самба для начинающих</h2>
+        <p class="soft">Групповая запись, 60 минут</p>
+        <div class="days">
+          <span>пн<b>12</b></span><span>вт<b>13</b></span><span class="on">ср<b>14</b></span><span>чт<b>15</b></span><span>пт<b>16</b></span>
+        </div>
+        <div class="slot">17:00 <small>6 мест</small></div>
+        <div class="slot picked">18:00 <small>2 места</small></div>
+        <div class="slot full">19:00 <small>Мест нет</small></div>
+        <div class="slot">20:00 <small>9 мест</small></div>
+      </div>
+      <div class="toast"><span class="avatar"><i data-icon="check"></i></span><span><b>Мария записалась</b>среда, 18:00</span></div>
+    </div>
+  </main>
+  <script type="module">
+    import { $, api, browserZone, codeFields, header, phoneForm } from "/static/common.js";
+
+    for (const place of document.querySelectorAll(".code-place")) place.outerHTML = codeFields;
+    for (const tab of document.querySelectorAll("[role=tab]")) {
+      tab.onclick = () => {
+        for (const other of document.querySelectorAll("[role=tab]")) {
+          other.setAttribute("aria-selected", String(other === tab));
+          $("#" + other.getAttribute("aria-controls")).hidden = other !== tab;
+        }
+      };
+    }
+
+    const register = $("#register");
+    phoneForm(register, (user) => {
+      location.href = user.already_admin ? "/admin#existing" : "/admin";
+    }, () => ({
+      first_name: register.elements.first_name.value,
+      last_name: register.elements.last_name.value,
+      business_name: register.elements.business_name.value,
+      timezone: browserZone,
+      as_admin: true,
+    }));
+    phoneForm($("#login"), (user) => { location.href = user.is_admin ? "/admin" : "/my"; });
+    header(await api("/api/me"));
+  </script>
+</body>
+</html>

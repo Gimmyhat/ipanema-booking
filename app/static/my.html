@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <title>Мои записи</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/static/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <div class="mine">
+      <h1>Мои записи</h1>
+      <p id="fatal" class="error" role="alert"></p>
+      <form id="login" class="card stack narrow" style="margin-top: 24px" hidden>
+        <p class="soft">Войдите по номеру, который указали при записи.</p>
+        <label>Телефон <input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="+7 999 123-45-67"></label>
+        <div class="code-place"></div>
+        <button type="submit" class="primary">Войти</button>
+        <p class="error" role="alert"></p>
+      </form>
+      <div id="lists" hidden>
+        <h2>Предстоящие</h2><div id="active"></div>
+        <div id="history"><h2>Прошедшие и отменённые</h2><div id="other"></div></div>
+      </div>
+    </div>
+  </main>
+  <script type="module">
+    import { $, api, browserZone, codeFields, el, formatDate, header, phoneForm }
+      from "/static/common.js";
+
+    $(".code-place").outerHTML = codeFields;
+    phoneForm($("#login"), () => location.reload());
+
+    function item(b) {
+      const part = (options) => formatDate(b.starts_at, b.timezone, options);
+      const zone = b.timezone === browserZone ? "" : `, пояс ${b.timezone}`;
+      const active = b.status === "active";
+      const row = el("div", { className: `item card ticket${active ? "" : " past"}` },
+        el("div", { className: "date" }, el("b", { textContent: part({ day: "numeric" }) }),
+          part({ day: "numeric", month: "short" }).replace(/^\d+\s*/, "")),
+        el("div", { className: "what" },
+          el("a", { href: `/c/${b.slug}`, textContent: b.business_name || b.admin_name }),
+          el("div", { className: "soft", textContent:
+            `${part({ weekday: "long" })}, ${part({ hour: "2-digit", minute: "2-digit" })}${zone}` }),
+          el("div", { className: "soft", textContent: b.business_name ? b.admin_name : "" })));
+      if (!active) {
+        row.append(el("span", { className: "soft",
+          textContent: b.status === "cancelled" ? "Отменена" : "Прошла" }));
+        return row;
+      }
+      const button = el("button", { type: "button", className: "quiet", textContent: "Отменить" });
+      button.onclick = async () => {
+        if (!confirm("Отменить запись?")) return;
+        button.disabled = true;
+        $("#fatal").textContent = "";
+        try {
+          await api(`/api/my/bookings/${b.id}/cancel`, "POST");
+          await load();
+        } catch (error) {
+          if (error.status === 401) return location.reload(); // вход истёк: покажем форму входа
+          $("#fatal").textContent = error.message;
+          button.disabled = false;
+        }
+      };
+      row.append(button);
+      return row;
+    }
+
+    async function load() {
+      const all = await api("/api/my/bookings");
+      const active = all.filter((b) => b.status === "active");
+      const other = all.filter((b) => b.status !== "active").reverse();
+      $("#active").replaceChildren(...active.map(item));
+      if (!active.length) {
+        $("#active").append(el("p", { className: "empty",
+          textContent: "Пока пусто. Откройте ссылку, которую прислал администратор, и выберите время." }));
+      }
+      $("#other").replaceChildren(...other.map(item));
+      $("#history").hidden = !other.length;
+      $("#lists").hidden = false;
+    }
+
+    try {
+      const user = await api("/api/me");
+      header(user);
+      if (user) await load(); else $("#login").hidden = false;
+    } catch (error) {
+      $("#fatal").textContent = error.message;
+    }
+  </script>
+</body>
+</html>

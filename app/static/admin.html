@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <title>Моё расписание</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/static/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header></header>
+  <main>
+    <h1 id="title" class="title">Моё расписание</h1>
+    <p id="fatal" class="error" role="alert"></p>
+    <p id="existing" class="ok" style="margin-top: 16px" hidden>Этот номер уже зарегистрирован. Открыто ваше прежнее расписание.</p>
+    <div id="content" class="desk" hidden>
+      <form id="schedule" class="card stack">
+        <h2>Рабочие часы</h2>
+        <div id="days"></div>
+        <fieldset class="formats">
+          <legend>Кого записывать на одно время</legend>
+          <label><input type="radio" name="format" value="individual"><i data-icon="person"></i> Одного клиента <small>Индивидуальная запись</small></label>
+          <label><input type="radio" name="format" value="group"><i data-icon="people"></i> Группу <small>Несколько клиентов сразу</small></label>
+        </fieldset>
+        <div class="two">
+          <label id="capacity-label">Мест в группе <input name="capacity" type="number" inputmode="numeric" min="2" max="1000" value="10"></label>
+          <label>Часовой пояс <select name="timezone"></select></label>
+        </div>
+        <p class="soft">Одна запись длится 60 минут. Клиенты видят ближайшие 30 дней.</p>
+        <button type="submit" class="primary">Сохранить</button>
+        <p class="error" role="alert"></p>
+        <p id="saved" class="ok" role="status"></p>
+      </form>
+      <div class="stack" style="gap: 24px">
+        <section id="link" class="card sharing" hidden>
+          <h2>Ссылка для клиентов</h2>
+          <div class="address"><a id="url" target="_blank"></a>
+            <button id="copy" type="button" class="quiet"><i data-icon="copy"></i><span>Скопировать</span></button></div>
+        </section>
+        <section class="card stack">
+          <div class="bar"><h2>Предстоящие записи</h2>
+            <button id="refresh" type="button" class="square" aria-label="Обновить" title="Обновить"><i data-icon="refresh"></i></button></div>
+          <div id="bookings" class="soft"></div>
+        </section>
+        <section class="card">
+          <h2>Внешняя система</h2>
+          <p class="soft" style="margin: 4px 0 8px">Сюда уходят данные каждой записи (webhook).</p>
+          <div id="events"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/static/admin.js"></script>
+</body>
+</html>

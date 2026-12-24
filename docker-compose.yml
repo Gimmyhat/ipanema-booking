@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: booking
+      POSTGRES_PASSWORD: booking
+      POSTGRES_DB: booking
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U booking
+      interval: 2s
+      retries: 30
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://booking:booking@db:5432/booking
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  data:

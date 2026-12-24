@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["fra1"],
+  "functions": { "app/main.py": { "maxDuration": 30, "excludeFiles": "{tests/**,docs/**}" } },
+  "crons": [{ "path": "/api/cron/webhooks", "schedule": "0 3 * * *" }]
+}
